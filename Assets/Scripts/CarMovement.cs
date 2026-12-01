@@ -161,6 +161,11 @@ public class RallyCarController : MonoBehaviour
 
     public float SpeedKmh => rb.linearVelocity.magnitude * 3.6f;
 
+    // Read by the spectator HUD
+    public float ThrottleInput => throttleInput;   // smoothed, -1..1
+    public float SteerInput => steerInput;         // -1..1
+    public bool IsBraking { get; private set; }
+
     /// <summary>0 = Pro, 0.4 = Baseline, 1 = Beginner. Safe to change at runtime (e.g. from a menu).</summary>
     public float AssistLevel
     {
@@ -310,6 +315,7 @@ public class RallyCarController : MonoBehaviour
         // Are we pressing the opposite direction to the way we're rolling? Then brake.
         float forwardSpeed = Vector3.Dot(rb.linearVelocity, transform.forward);
         bool braking = throttleInput * forwardSpeed < -0.5f;
+        IsBraking = braking;
         bool coasting = Mathf.Abs(throttleInput) < 0.05f;
 
         int drivenWheels = (driveFront ? 2 : 0) + (driveRear ? 2 : 0);

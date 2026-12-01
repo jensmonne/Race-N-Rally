@@ -1,44 +1,47 @@
+using System.Collections.Generic;
 using UnityEngine;
-using TMPro;
-using UnityEngine.UI;
 
+/// <summary>
+/// Brake warning zone. While the car is inside, the cockpit and spectator HUDs show the callout.
+/// Overlapping zones are fine: the warning stays until the car has left all of them.
+/// </summary>
+[RequireComponent(typeof(Collider))]
 public class BrakePoints : MonoBehaviour
 {
-    [SerializeField] private TextMeshProUGUI brakePointText;
-    [SerializeField] private Image brakePointImage;
+    [Tooltip("Text shown while the car is in this zone, e.g. \"BRAKE - HAIRPIN LEFT\".")]
+    [SerializeField] private string callout = "BRAKE";
 
-    private bool isPlayerInBrakePoint = false;
-    
-    private void Start()
-    {
-        brakePointText.text = "";
-        brakePointImage.color = Color.clear;
-    }
+    private static readonly List<BrakePoints> activeZones = new List<BrakePoints>();
 
-    private void Update()
-    {
-        if (isPlayerInBrakePoint)
-        {
-            brakePointText.text = "Brake!";
-            brakePointImage.color = Color.red;
-        }
-    }
+    public static bool PlayerInBrakeZone => activeZones.Count > 0;
+
+    /// <summary>Callout of the most recently entered zone.</summary>
+    public static string CurrentCallout => activeZones.Count > 0 ? activeZones[activeZones.Count - 1].callout : "";
+
+    // The car has several colliders; count them so the zone only toggles once per pass
+    private readonly HashSet<Collider> carCollidersInside = new HashSet<Collider>();
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
-        {
-            isPlayerInBrakePoint = true;
-        }
+        if (!Finish.IsPlayer(other)) return;
+
+        carCollidersInside.Add(other);
+        if (carCollidersInside.Count == 1 && !activeZones.Contains(this))
+            activeZones.Add(this);
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Player"))
-        {
-            isPlayerInBrakePoint = false;
-            brakePointText.text = "";
-            brakePointImage.color = Color.clear;
-        }
+        if (!Finish.IsPlayer(other)) return;
+
+        carCollidersInside.Remove(other);
+        if (carCollidersInside.Count == 0)
+            activeZones.Remove(this);
+    }
+
+    private void OnDisable()
+    {
+        carCollidersInside.Clear();
+        activeZones.Remove(this);
     }
 }

@@ -1,39 +1,51 @@
 using UnityEngine;
 using TMPro;
 
+/// <summary>
+/// Lap timer. Works without being in the scene: the time is calculated from when it was started.
+/// The component is only needed to show the time on an extra text (optional).
+/// </summary>
 public class Timer : MonoBehaviour
 {
-    private static Timer instance;
-
-    public static float currentTime = 0f;
+    [Tooltip("Optional. The cockpit and spectator HUDs show the time themselves.")]
     [SerializeField] private TextMeshProUGUI timerText;
 
-    private void Awake()
-    {
-        if (instance == null)
-        {
-            instance = this;
-            DontDestroyOnLoad(gameObject);
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
-    }
+    private static float startTime;
+    private static float stoppedTime;
 
-    private void Start()    
-    {
-        currentTime = 0f;
-    }
+    public static bool IsRunning { get; private set; }
+
+    /// <summary>Time of the current lap, or of the last lap once stopped.</summary>
+    public static float CurrentTime => IsRunning ? Time.time - startTime : stoppedTime;
 
     private void Update()
     {
-        currentTime += Time.deltaTime;
-        timerText.text = $"Time: {currentTime:F2}";
+        if (timerText != null)
+            timerText.text = $"Time: {CurrentTime:F2}";
+    }
+
+    /// <summary>Resets to zero and starts counting.</summary>
+    public static void StartTimer()
+    {
+        startTime = Time.time;
+        IsRunning = true;
+    }
+
+    /// <summary>Stops counting and returns the time. It stays readable until the next start.</summary>
+    public static float StopTimer()
+    {
+        stoppedTime = CurrentTime;
+        IsRunning = false;
+        return stoppedTime;
     }
 
     public static void ResetTimer()
     {
-            currentTime = 0f;
+        stoppedTime = 0f;
+        IsRunning = false;
     }
+
+    // Statics survive between play sessions when domain reload is off
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => ResetTimer();
 }

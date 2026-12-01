@@ -4,11 +4,11 @@ using TMPro;
 public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
-    
-    [Header("Game variables that need to be sent to the Database")]
+
+    // Game variables that need to be sent to the Database
     public static float BestTime = 0f;
 
-    [Header("Objects that need to be set in the inspector")]
+    [Tooltip("Optional. The cockpit and spectator HUDs show the best time themselves.")]
     [SerializeField] private TextMeshProUGUI BestTimeText;
 
     private void Awake()
@@ -24,9 +24,13 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void UpdateBestTime(float newBestTime)
+    /// <summary>Stores a new best lap. Works even when there is no GameManager in the scene.</summary>
+    public static void SetBestTime(float newBestTime)
     {
         BestTime = newBestTime;
-        BestTimeText.text = "Best Time: " + BestTime.ToString("F2") + "s";
+        if (instance != null && instance.BestTimeText != null)
+            instance.BestTimeText.text = "Best Time: " + BestTime.ToString("F2") + "s";
     }
+
+    public void UpdateBestTime(float newBestTime) => SetBestTime(newBestTime);
 }
