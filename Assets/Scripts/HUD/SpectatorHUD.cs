@@ -35,8 +35,8 @@ public class SpectatorHUD : MonoBehaviour
 
     private void Awake()
     {
-        if (car == null) car = FindFirstObjectByType<RallyCarController>();
-        if (finish == null) finish = FindFirstObjectByType<Finish>();
+        if (car == null) car = FindAnyObjectByType<RallyCarController>();
+        if (finish == null) finish = FindAnyObjectByType<Finish>();
         messages = new HudMessages(messageDuration);
         Build();
     }
