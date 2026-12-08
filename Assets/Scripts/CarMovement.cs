@@ -151,6 +151,9 @@ public class RallyCarController : MonoBehaviour
     [SerializeField] private float needleAngleAtZero = 135f;
     [SerializeField] private float needleAngleAtMax = -135f;
 
+    [Header("Scripts")]
+    [SerializeField] private TrafficLight trafficLight;
+
     private Rigidbody rb;
     private Vector2 moveInput;
     private float steerInput, throttleInput;
@@ -312,6 +315,9 @@ public class RallyCarController : MonoBehaviour
 
     private void ApplyDrive()
     {
+        // If the traffic light is red, don't allow the car to move forward
+        if (trafficLight != null && !trafficLight.GO) return;
+
         // Are we pressing the opposite direction to the way we're rolling? Then brake.
         float forwardSpeed = Vector3.Dot(rb.linearVelocity, transform.forward);
         bool braking = throttleInput * forwardSpeed < -0.5f;
