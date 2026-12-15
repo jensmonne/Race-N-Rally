@@ -7,8 +7,10 @@ using UnityEngine;
 using System.IO;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 
 [InitializeOnLoad]
+[NoAutoStaticsCleanup] // editor tool, state must survive entering Play mode
 public class SyntyPackageHelper
 {
     static AddAndRemoveRequest Request;

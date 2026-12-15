@@ -3,6 +3,13 @@ using UnityEngine.XR;
 
 public class SpectatorSetup : MonoBehaviour
 {
+    private void Awake()
+    {
+        // A standalone headset has no second display: don't spend time rendering the spectator view and HUD
+        if (Application.platform == RuntimePlatform.Android)
+            gameObject.SetActive(false);
+    }
+
     private void Start()
     {
         XRSettings.gameViewRenderMode = GameViewRenderMode.None;

@@ -1,11 +1,13 @@
 ﻿using System;
 using UnityEngine;
 using System.Collections.Concurrent;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
 /// Thread-safe dispatcher that runs background actions on the Unity main thread.
 /// </summary>
-public class ActionBus : MonoBehaviour
+[AutoStaticsCleanup]
+public partial class ActionBus : MonoBehaviour
 {
     private static readonly ConcurrentQueue<Action> actionQueue = new();
     private static ActionBus instance;

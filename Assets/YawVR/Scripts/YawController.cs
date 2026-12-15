@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text;
 using System.Collections.Generic;
 using UnityEngine.Events;
+using Unity.Scripting.LifecycleManagement;
 
 namespace YawVR
 {
@@ -134,6 +135,7 @@ namespace YawVR
     public class StateChangeEvent : UnityEvent<DeviceState> { }
 
     [DefaultExecutionOrder(-100)]
+    [AutoStaticsCleanup]
     public partial class YawController : MonoBehaviour, IYawControllerType, IYawTCPClientDelegate, IYawUDPClientDelegate
     {
         private static YawController instance;

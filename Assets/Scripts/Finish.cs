@@ -2,15 +2,19 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
-/// Start/finish line. The lap timer starts when the car leaves this trigger and stops
-/// when it enters it again, but only if every checkpoint was passed in order.
+/// Start/finish line. The first lap's timer starts when the traffic light turns green;
+/// later laps start when the car leaves this trigger. The timer stops when the car enters
+/// it again, but only if every checkpoint was passed in order.
 /// Checkpoint order = order of the children under the checkpoints parent in the Hierarchy.
-/// Press the reset key (R) to put the car back at its start position and reset laps and timer.
+/// Press the reset key (R) to put the car back at its start position, reset laps and timer
+/// and run the traffic light countdown again.
 /// </summary>
 [RequireComponent(typeof(Collider))]
-public class Finish : MonoBehaviour
+[AutoStaticsCleanup]
+public partial class Finish : MonoBehaviour
 {
     [Tooltip("Parent object whose children are the checkpoint triggers, in driving order. " +
              "If empty, an object named 'Checkpoints' is used.")]
@@ -19,6 +23,8 @@ public class Finish : MonoBehaviour
     [SerializeField] private Key resetKey = Key.R;
     [Tooltip("Laps per race. After this many valid laps the timer no longer restarts. 0 = unlimited.")]
     [Min(0)] [SerializeField] private int lapsPerRace = 0;
+    [Tooltip("Starts the race when it turns green. If empty, the one in the scene is used.")]
+    [SerializeField] private TrafficLight trafficLight;
 
     /// <summary>A valid lap was completed: lap time, and whether it is a new best.</summary>
     public static event Action<float, bool> LapCompleted;
@@ -34,6 +40,9 @@ public class Finish : MonoBehaviour
 
     // The car has several colliders; count them so enter/exit only fires once per crossing
     private readonly HashSet<Collider> carCollidersInside = new HashSet<Collider>();
+
+    // True when leaving the line should start a new lap (after a lap ends)
+    private bool startLapOnExit;
 
     private Rigidbody car;
     private Vector3 carStartPosition;
@@ -52,6 +61,12 @@ public class Finish : MonoBehaviour
             GameObject found = GameObject.Find("Checkpoints");
             if (found != null) checkpointsParent = found.transform;
         }
+
+        if (trafficLight == null) trafficLight = FindAnyObjectByType<TrafficLight>();
+        if (trafficLight != null)
+            trafficLight.WentGreen += OnGreen;
+        else
+            Debug.LogError("Finish: no TrafficLight found. The race timer will not start.", this);
 
         if (checkpointsParent == null || checkpointsParent.childCount == 0)
         {
@@ -85,12 +100,14 @@ public class Finish : MonoBehaviour
             ResetRace();
     }
 
-    /// <summary>Car back to its start position, laps and timer reset. Timer starts again when the car leaves the line.</summary>
+    /// <summary>Car back to its start position, laps and timer reset. The timer starts again on green.</summary>
     public void ResetRace()
     {
         CurrentLapCount = 0;
         NextCheckpointIndex = 0;
         Timer.ResetTimer();
+        startLapOnExit = false;
+        if (trafficLight != null) trafficLight.Restart();
 
         if (car != null)
         {
@@ -104,9 +121,19 @@ public class Finish : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (trafficLight != null) trafficLight.WentGreen -= OnGreen;
+
         foreach (Checkpoint checkpoint in checkpoints)
             if (checkpoint != null)
                 checkpoint.PlayerEntered -= OnCheckpointEntered;
+    }
+
+    private void OnGreen()
+    {
+        // The race starts now, wherever the car is
+        NextCheckpointIndex = 0;
+        startLapOnExit = false;
+        Timer.StartTimer();
     }
 
     private void OnCheckpointEntered(Checkpoint checkpoint)
@@ -128,11 +155,13 @@ public class Finish : MonoBehaviour
             // Missed a checkpoint (or drove back over the line): no time, lap restarts on exit
             Debug.Log($"Lap not counted: passed {NextCheckpointIndex}/{checkpoints.Count} checkpoints.");
             LapNotCounted?.Invoke(NextCheckpointIndex, checkpoints.Count);
+            startLapOnExit = true;
             return;
         }
 
         float lapTime = Timer.StopTimer();
         CurrentLapCount++;
+        startLapOnExit = true;
 
         bool newBest = lapTime < GameManager.BestTime || GameManager.BestTime == 0f;
         if (newBest)
@@ -149,9 +178,10 @@ public class Finish : MonoBehaviour
         if (!IsPlayer(other)) return;
 
         carCollidersInside.Remove(other);
-        if (carCollidersInside.Count > 0 || RaceFinished) return;
+        if (carCollidersInside.Count > 0 || RaceFinished || !startLapOnExit) return;
 
-        // Car fully left the line: start a fresh lap
+        // Car fully left the line after a lap: start a fresh lap
+        startLapOnExit = false;
         NextCheckpointIndex = 0;
         Timer.StartTimer();
     }

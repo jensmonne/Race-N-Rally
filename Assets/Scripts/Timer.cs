@@ -1,10 +1,12 @@
 using UnityEngine;
 using TMPro;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
 /// Lap timer. Works without being in the scene: the time is calculated from when it was started.
 /// The component is only needed to show the time on an extra text (optional).
 /// </summary>
+[NoAutoStaticsCleanup] // statics are reset in ResetStatics below
 public class Timer : MonoBehaviour
 {
     [Tooltip("Optional. The cockpit and spectator HUDs show the time themselves.")]

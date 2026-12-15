@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace YawVR
 {
@@ -48,6 +49,7 @@ namespace YawVR
         public const byte UDP_LED_CMD = 0xB2;
     };
 
+    [NoAutoStaticsCleanup] // fixed command bytes; the LED counter only wraps around
     public static class Commands
     {
         //MARK: - CALLS FROM GAME TO SIMULATOR

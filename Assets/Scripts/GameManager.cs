@@ -1,7 +1,9 @@
 using UnityEngine;
 using TMPro;
+using Unity.Scripting.LifecycleManagement;
 
-public class GameManager : MonoBehaviour
+[AutoStaticsCleanup]
+public partial class GameManager : MonoBehaviour
 {
     public static GameManager instance;
 

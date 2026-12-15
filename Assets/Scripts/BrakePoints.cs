@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 /// <summary>
 /// Brake warning zone. While the car is inside, the cockpit and spectator HUDs show the callout.
 /// Overlapping zones are fine: the warning stays until the car has left all of them.
 /// </summary>
 [RequireComponent(typeof(Collider))]
-public class BrakePoints : MonoBehaviour
+[AutoStaticsCleanup]
+public partial class BrakePoints : MonoBehaviour
 {
     [Tooltip("Text shown while the car is in this zone, e.g. \"BRAKE - HAIRPIN LEFT\".")]
     [SerializeField] private string callout = "BRAKE";
